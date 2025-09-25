@@ -1,0 +1,12 @@
+services:
+  django-geos:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      tags:
+        - onidle-gitlab-app.gates-staging.work/lance.rolan/django-geos-alpine3.21:latest
+      cache_from:
+        - onidle-gitlab-app.gates-staging.work/lance.rolan/django-geos-alpine3.21:latest
+      cache_to:
+        - type=registry,ref=onidle-gitlab-app.gates-staging.work/lance.rolan/django-geos-alpine3.21:latest
+

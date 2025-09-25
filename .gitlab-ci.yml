@@ -1,0 +1,68 @@
+variables:
+  # GIT_DEPTH: "3"
+  # GIT_STRATEGY: clone
+  # GIT_CLONE_EXTRA_FLAGS: ""
+  # GIT_CURL_VERBOSE: 1
+  # CI_DEBUG_TRACE: "true"
+  # GIT_SSL_NO_VERIFY: "true"
+  NO_PROXY: onidle-gitlab-app.gates-staging.work
+  CERTDIR: "/etc/docker/certs.d/$CI_REGISTRY"
+
+before_script:
+  - |
+      if [[ $CI_PIPELINE_SOURCE == 'push' ]]; then
+      echo -e "
+      $CI_PROJECT_TITLE of $CI_COMMIT_BRANCH at $CI_COMMIT_TIMESTAMP on $CI_RUNNER_TAGS
+      made by $CI_COMMIT_AUTHOR change/s of $CI_COMMIT_SHORT_SHA
+      ====================================================
+      $CI_COMMIT_MESSAGE
+      ====================================================
+      ";
+      fi
+  - |
+      if [[ $CI_PIPELINE_SOURCE == 'merge_request_event' ]]; then
+      echo -e "
+      (( MERGE REQUEST ))
+      (( $CI_MERGE_REQUEST_TITLE ))
+      FROM $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME
+      TO   $CI_MERGE_REQUEST_TARGET_BRANCH_NAME
+
+      $CI_PROJECT_TITLE of $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME at $CI_COMMIT_TIMESTAMP on $CI_RUNNER_TAGS
+      made by $CI_MERGE_REQUEST_ASSIGNEES change/s of $CI_COMMIT_SHORT_SHA
+      ====================================================
+      $CI_COMMIT_MESSAGE
+      ====================================================
+
+      (( MERGE REQUEST DESCRIPTION )) | ID : $CI_MERGE_REQUEST_ID
+      ====================================================
+      $CI_MERGE_REQUEST_DESCRIPTION
+      ====================================================
+      ";
+      fi
+  - | 
+      if [[ $DOCKER_DEPENDENCIES == "true" ]]; then
+      echo -e "prep docker cert";
+      mkdir -p $CERTDIR;
+      cp "$CI_SERVER_TLS_CA_FILE" $CERTDIR/ca.crt;
+      cat $CERTDIR/ca.crt;
+      echo "$CI_REGISTRY_PASSWORD" | docker login $CI_REGISTRY --username $CI_REGISTRY_USER --password-stdin;
+      fi
+
+build:
+  stage: build
+  tags:
+    - falcon-docker
+  image: docker:28
+  services:
+      - name: docker:28-dind
+        alias: docker
+        command: ["--insecure-registry=onidle-gitlab-app.gates-staging.work:5050"]
+  variables:
+      # DONT REMOVE THESE VARIABLES
+      DOCKER_HOST: tcp://docker:2375/
+      DOCKER_DRIVER: overlay2
+      DOCKER_TLS_CERTDIR: ""
+      DOCKER_DEPENDENCIES: "true"
+  script:
+    - docker build -t $CI_REGISTRY_IMAGE/$CI_PROJECT_NAME:latest -f Dockerfile .
+    - docker push $CI_REGISTRY_IMAGE/$CI_PROJECT_NAME:latest
