@@ -56,7 +56,7 @@ build:
   services:
       - name: docker:28-dind
         alias: docker
-        command: ["--insecure-registry=$(echo $CI_REGISTRY)"]
+        command: ["--insecure-registry=onidle-gitlab-app.gates-staging.work:5050"]
   variables:
       # DONT REMOVE THESE VARIABLES
       DOCKER_HOST: tcp://docker:2375/
