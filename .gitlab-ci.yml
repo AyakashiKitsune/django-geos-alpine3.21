@@ -56,7 +56,7 @@ build:
   services:
       - name: docker:28-dind
         alias: docker
-        command: ["--insecure-registry=onidle-gitlab-app.gates-staging.work:5050"]
+        command: ["--insecure-registry=$CI_REGISTRY"]
   variables:
       # DONT REMOVE THESE VARIABLES
       DOCKER_HOST: tcp://docker:2375/
@@ -64,5 +64,5 @@ build:
       DOCKER_TLS_CERTDIR: ""
       DOCKER_DEPENDENCIES: "true"
   script:
-    - docker build -t $CI_REGISTRY_IMAGE/$CI_PROJECT_NAME:latest -f Dockerfile .
-    - docker push $CI_REGISTRY_IMAGE/$CI_PROJECT_NAME:latest
+    - docker build -t $CI_REGISTRY_IMAGE:latest -f Dockerfile .
+    - docker push $CI_REGISTRY_IMAGE:latest
